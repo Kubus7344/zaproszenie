@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Zaproszenie</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#24104a;color:#fff6e9;font:18px/1.6 system-ui,sans-serif;text-align:center}
+main{width:min(88vw,460px);padding:24px 0;overflow-wrap:anywhere}
+.big{font:700 9rem/1 Georgia,serif;color:#ffcb47}
+h1{font:700 2rem/1.2 Georgia,serif}
+p{white-space:pre-wrap}
+input,button{box-sizing:border-box;width:100%;font:inherit;padding:12px;border-radius:8px;border:0;margin-top:10px}
+button{background:#ffcb47;color:#24104a;font-weight:700;cursor:pointer}
+[hidden]{display:none}
+img,video{max-width:100%;border-radius:12px}
+.fall{position:fixed;top:-3rem;font-size:2rem;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+</style></head><body><main>
+<div class="big">18</div>
+<form id="f"><h1>Masz zaproszenie</h1><input id="p" type="password" placeholder="Twoje hasło" aria-label="Twoje hasło" required><button>Otwórz zaproszenie</button><p id="e" role="status"></p></form>
+<section id="s" hidden><h1 id="hi"></h1><p id="m"></p><div id="media"></div><h1 id="title"></h1><p id="date"></p><p id="place"></p><p id="info"></p></section>
+</main>
+<script>
+const V={"salt":"Z+pNv2wXYiltLmJPqrVOxA==","items":[{"iv":"JP0DZOPfbUeFrzfr","c":"S3x/sQE/Y0/JeUYykKbQUV0ipdC0U+gct/m7yawiyVtE2heF8CP21CgOCF92CFy4Dtpw+89zBTuVeYK+BuVrZy9w2hFukGPf/S7R5/sFrBUZ3A8Ix2fFVUxbIqFrXxfWAJYY5j8l2vnupqMejoA38+oH97jjnWBHlgBu3G7KhrjgpZOhqtk5uhVaQMN4CTgHdLdcUDb143d7lJQWlDgxIlOtx4qmm00lHKcGlEk1t1FLXeNlq5sZCpp88dGOOtFagrNqhW9L9COXVxlVIu1LH711NOEx6FHXUafFfwrAjI7p4g=="}]};
+const $=id=>document.getElementById(id),u=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function show(d,k){
+  const box=$('media');box.textContent='Ładuję niespodziankę...';
+  try{
+    const res=await fetch(d.f);if(!res.ok)throw 0;
+    const buf=await crypto.subtle.decrypt({name:'AES-GCM',iv:u(d.v)},k,await res.arrayBuffer());
+    const el=document.createElement(d.t.startsWith('video')?'video':'img');
+    el.src=URL.createObjectURL(new Blob([buf],{type:d.t}));
+    if(el.tagName==='VIDEO'){el.controls=true;el.playsInline=true;}else el.alt='Zdjęcie dla Ciebie';
+    box.replaceChildren(el);
+  }catch{box.textContent='Nie udało się wczytać pliku. Odśwież stronę.';}
+}
+$('f').onsubmit=async ev=>{
+  ev.preventDefault();$('e').textContent='Sprawdzam...';
+  try{
+    const base=await crypto.subtle.importKey('raw',new TextEncoder().encode($('p').value.trim()),'PBKDF2',false,['deriveKey']);
+    const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u(V.salt),iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    for(const i of V.items){
+      try{
+        const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u(i.iv)},k,u(i.c))));
+        $('hi').textContent='Cześć, '+d.n+'!';
+        for(const x of ['m','title','date','place','info'])$(x).textContent=d[x];
+        $('f').hidden=true;$('s').hidden=false;
+        if(d.a)for(let n=0;n<40;n++){
+          const x=document.createElement('span');x.className='fall';x.textContent=d.a;
+          x.style.left=Math.random()*95+'vw';x.style.animationDuration=3+Math.random()*3+'s';x.style.animationDelay=Math.random()*2+'s';
+          x.onanimationend=()=>x.remove();document.body.append(x);
+        }
+        if(d.f)show(d,k);
+        return;
+      }catch{}
+    }
+    $('e').textContent='Złe hasło. Sprawdź wielkość liter i spróbuj jeszcze raz.';
+  }catch{$('e').textContent='Ta przeglądarka nie otworzy zaproszenia. Wejdź przez link https.';}
+};
+</script></body></html>
